@@ -1,0 +1,14 @@
+{
+  "appId": "com.myfeed.curator",
+  "appName": "취향 큐레이터",
+  "webDir": "www",
+  "server": {
+    "url": "https://my-feed-curator.vercel.app",
+    "cleartext": false
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
