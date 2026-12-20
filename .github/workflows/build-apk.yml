@@ -43,16 +43,23 @@ jobs:
               s = re.sub(r'android:enableOnBackInvokedCallback="(?:true|false)"', 'android:enableOnBackInvokedCallback="false"', s)
           with open(p, 'w', encoding='utf-8') as f:
               f.write(s)
+          print('Patched AndroidManifest.xml')
           PY
+
+      - name: Install Pillow for icon generation
+        run: |
+          if [ -f "app-icon.png" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq python3-pil
+          fi
 
       - name: Generate Launcher Icons from app-icon.png
         run: |
           python3 - << 'PY'
-          import os, subprocess, sys
+          import os
           if not os.path.isfile('app-icon.png'):
               print('app-icon.png not found, skipping')
               raise SystemExit(0)
-          subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'pillow'])
           from PIL import Image
           im = Image.open('app-icon.png').convert('RGBA')
           for folder, px in [('mipmap-mdpi',48),('mipmap-hdpi',72),('mipmap-xhdpi',96),('mipmap-xxhdpi',144),('mipmap-xxxhdpi',192)]:
@@ -61,6 +68,7 @@ jobs:
                   r = im.resize((px, px), Image.LANCZOS)
                   for name in ('ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png'):
                       r.save(os.path.join(d, name))
+          print('Updated launcher icons')
           PY
 
       - name: Build Debug APK
