@@ -1,0 +1,75 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Capacitor & Plugins
+        run: npm install
+
+      - name: Add & Sync Android platform
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Disable Predictive Back in AndroidManifest.xml
+        run: |
+          python3 - << 'PY'
+          import re
+          p = 'android/app/src/main/AndroidManifest.xml'
+          with open(p, encoding='utf-8') as f:
+              s = f.read()
+          if 'android:enableOnBackInvokedCallback' not in s:
+              s = s.replace('<application', '<application android:enableOnBackInvokedCallback="false"', 1)
+          else:
+              s = re.sub(r'android:enableOnBackInvokedCallback="(?:true|false)"', 'android:enableOnBackInvokedCallback="false"', s)
+          with open(p, 'w', encoding='utf-8') as f:
+              f.write(s)
+          PY
+
+      - name: Generate Launcher Icons from app-icon.png
+        run: |
+          if [ -f "app-icon.png" ]; then
+            python3 - << 'PY'
+            import os, subprocess, sys
+            subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'pillow'])
+            from PIL import Image
+            im = Image.open('app-icon.png').convert('RGBA')
+            for folder, px in [('mipmap-mdpi',48),('mipmap-hdpi',72),('mipmap-xhdpi',96),('mipmap-xxhdpi',144),('mipmap-xxxhdpi',192)]:
+                d = f'android/app/src/main/res/{folder}'
+                if os.path.isdir(d):
+                    r = im.resize((px, px), Image.LANCZOS)
+                    for name in ('ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png'):
+                        r.save(os.path.join(d, name))
+            PY
+          fi
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: humor-curator-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
