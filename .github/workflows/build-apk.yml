@@ -203,6 +203,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
+          draft: false
+          prerelease: false
+          make_latest: "true"
           name: "취향 큐레이터 APK (최신)"
           body: "자동 빌드된 Android APK입니다. 아래 humor-curator.apk를 눌러 바로 내려받으세요."
           files: android/app/build/outputs/apk/debug/humor-curator.apk
